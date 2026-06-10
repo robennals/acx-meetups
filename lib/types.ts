@@ -15,6 +15,19 @@ export type Meetup = {
   notes: string | null;
 };
 
+export type InterestPin = {
+  id: string;
+  lat: number;
+  lng: number;
+  displayName: string;
+  note: string | null;
+  contactVisible: boolean;
+  contactInfo: string | null;
+  city: string | null;
+  country: string | null;
+  createdAt: number;
+};
+
 export type StateNode = { name: string; count: number };
 export type CountryNode = {
   name: string;
@@ -27,3 +40,15 @@ export type RegionNode = {
   countries: CountryNode[];
 };
 export type RegionTree = RegionNode[];
+
+export type MeetupFilter = {
+  region: string | null;
+  country: string | null;
+  state: string | null;
+};
+
+export const EMPTY_FILTER: MeetupFilter = {
+  region: null,
+  country: null,
+  state: null,
+};
