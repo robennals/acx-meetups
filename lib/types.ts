@@ -7,6 +7,8 @@ export type Meetup = {
   contact: string | null;
   contactInfo: string | null;
   time: string | null;
+  /** ISO yyyy-mm-dd parsed from `time` (assumes the season year), or null. */
+  date: string | null;
   location: string | null;
   plusCode: string;
   lat: number;
@@ -52,3 +54,6 @@ export const EMPTY_FILTER: MeetupFilter = {
   country: null,
   state: null,
 };
+
+export type TimeFilter = "all" | "previous" | "future" | "nextMonth";
+export type TypeFilter = "meetups" | "people" | "both";

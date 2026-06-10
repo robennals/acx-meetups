@@ -1,5 +1,6 @@
 import { JSDOM } from "jsdom";
 import { decodePlusCode } from "./pluscode";
+import { parseEventDate } from "./event-date";
 import type { Meetup, RegionTree } from "./types";
 
 /**
@@ -150,6 +151,7 @@ export function parseMeetups(html: string): Meetup[] {
         ? deobfuscate(fields["Contact Info"])
         : null,
       time: fields["Time"] || null,
+      date: parseEventDate(fields["Time"] || null),
       location: fields["Location"] || null,
       plusCode,
       lat: coords.lat,

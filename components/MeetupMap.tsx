@@ -25,7 +25,31 @@ type Props = {
   onSelectMeetup: (id: string) => void;
   onSelectInterest: (id: string) => void;
   onMapClick?: (lng: number, lat: number) => void;
+  onLocate?: () => void;
 };
+
+/** A small map control button that triggers browser geolocation via callback. */
+class LocateControl implements maplibregl.IControl {
+  private container?: HTMLDivElement;
+  constructor(private getHandler: () => (() => void) | undefined) {}
+  onAdd() {
+    const div = document.createElement("div");
+    div.className = "maplibregl-ctrl maplibregl-ctrl-group";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.title = "Find my location";
+    btn.setAttribute("aria-label", "Find my location");
+    btn.innerHTML =
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin:auto"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
+    btn.onclick = () => this.getHandler()?.();
+    div.appendChild(btn);
+    this.container = div;
+    return div;
+  }
+  onRemove() {
+    this.container?.remove();
+  }
+}
 
 function meetupsToGeoJSON(meetups: Meetup[], bookmarked: Set<string>) {
   return {
@@ -83,6 +107,7 @@ const MeetupMap = forwardRef<MapHandle, Props>(function MeetupMap(
     onSelectMeetup,
     onSelectInterest,
     onMapClick,
+    onLocate,
   },
   ref,
 ) {
@@ -90,8 +115,8 @@ const MeetupMap = forwardRef<MapHandle, Props>(function MeetupMap(
   const mapRef = useRef<MlMap | null>(null);
   const loadedRef = useRef(false);
   // keep latest callbacks without re-binding map handlers
-  const cbRef = useRef({ onSelectMeetup, onSelectInterest, onMapClick });
-  cbRef.current = { onSelectMeetup, onSelectInterest, onMapClick };
+  const cbRef = useRef({ onSelectMeetup, onSelectInterest, onMapClick, onLocate });
+  cbRef.current = { onSelectMeetup, onSelectInterest, onMapClick, onLocate };
 
   useImperativeHandle(ref, () => ({
     flyTo(lng, lat, zoom = 11) {
@@ -120,10 +145,7 @@ const MeetupMap = forwardRef<MapHandle, Props>(function MeetupMap(
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-    map.addControl(
-      new maplibregl.GeolocateControl({ trackUserLocation: false }),
-      "top-right",
-    );
+    map.addControl(new LocateControl(() => cbRef.current.onLocate), "top-right");
 
     map.on("load", () => {
       map.addSource("meetups", {
