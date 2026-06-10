@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronUp, ChevronDown, Heart } from "lucide-react";
+import { ChevronUp, ChevronDown, Heart, MapPin, X } from "lucide-react";
 import type { Meetup, RegionTree, InterestPin } from "@/lib/types";
 import { EMPTY_FILTER, type MeetupFilter } from "@/lib/types";
 import { sortByDistance } from "@/lib/distance";
@@ -11,6 +11,7 @@ import type { MapHandle } from "./MeetupMap";
 import RegionFilter from "./RegionFilter";
 import LocationSearch from "./LocationSearch";
 import MeetupList, { type ListItem } from "./MeetupList";
+import MeetupDetail from "./MeetupDetail";
 import InterestDialog from "./InterestDialog";
 import { useBookmarks } from "@/hooks/useBookmarks";
 
@@ -65,6 +66,12 @@ export default function MeetupExplorer({
     );
   }, [filtered, origin]);
 
+  // The selected meetup, resolved with its distance (if a search is active).
+  const selectedMeetup: ListItem | null = useMemo(() => {
+    if (!selectedId) return null;
+    return listItems.find((m) => m.id === selectedId) ?? null;
+  }, [selectedId, listItems]);
+
   // Fit map to the filtered set when the filter changes.
   useEffect(() => {
     if (!origin) mapRef.current?.fitTo(filtered);
@@ -88,6 +95,10 @@ export default function MeetupExplorer({
     if (p) mapRef.current?.flyTo(p.lng, p.lat, 9);
   }
 
+  function backToList() {
+    setSelectedId(null);
+  }
+
   function openInterest() {
     setInterestOpen(true);
   }
@@ -104,7 +115,8 @@ export default function MeetupExplorer({
           <LocationSearch origin={origin} onResult={setOrigin} />
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex-1 md:w-60">
+          {/* On mobile the filter lives here; on desktop it sits atop the list. */}
+          <div className="flex-1 md:hidden">
             <RegionFilter regionTree={regionTree} value={filter} onChange={setFilter} />
           </div>
           {dbEnabled && (
@@ -122,20 +134,42 @@ export default function MeetupExplorer({
       <div className="relative min-h-0 flex-1 md:grid md:grid-cols-[380px_1fr]">
         {/* Desktop list */}
         <aside className="hidden min-h-0 flex-col border-r border-black/10 bg-white md:flex">
-          <div className="border-b border-black/5 px-4 py-2 text-xs font-medium uppercase tracking-wide text-gray-400">
-            {listItems.length} meetup{listItems.length === 1 ? "" : "s"}
-            {origin ? " · nearest first" : ""}
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <MeetupList
-              items={listItems}
-              selectedId={selectedId}
-              bookmarkedIds={bookmarkIds}
-              onSelect={selectMeetup}
-              onHover={() => {}}
+          {selectedMeetup ? (
+            <MeetupDetail
+              meetup={selectedMeetup}
+              bookmarked={bookmarkIds.has(selectedMeetup.id)}
               onToggleBookmark={toggleBookmark}
+              onBack={backToList}
             />
-          </div>
+          ) : (
+            <>
+              <div className="border-b border-black/5 p-3">
+                {origin ? (
+                  <AddressTitle label={origin.label} onClear={() => setOrigin(null)} />
+                ) : (
+                  <RegionFilter
+                    regionTree={regionTree}
+                    value={filter}
+                    onChange={setFilter}
+                  />
+                )}
+              </div>
+              <div className="border-b border-black/5 px-4 py-2 text-xs font-medium uppercase tracking-wide text-gray-400">
+                {listItems.length} meetup{listItems.length === 1 ? "" : "s"}
+                {origin ? " · nearest first" : ""}
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <MeetupList
+                  items={listItems}
+                  selectedId={selectedId}
+                  bookmarkedIds={bookmarkIds}
+                  onSelect={selectMeetup}
+                  onHover={() => {}}
+                  onToggleBookmark={toggleBookmark}
+                />
+              </div>
+            </>
+          )}
         </aside>
 
         {/* Map */}
@@ -162,22 +196,34 @@ export default function MeetupExplorer({
             onClick={() => setSheetOpen((o) => !o)}
             className="flex items-center justify-between px-4 py-3"
           >
-            <span className="text-sm font-medium">
-              {listItems.length} meetup{listItems.length === 1 ? "" : "s"}
-              {origin ? " · nearest first" : ""}
+            <span className="truncate text-sm font-medium capitalize">
+              {selectedMeetup
+                ? selectedMeetup.city.toLowerCase()
+                : `${listItems.length} meetup${listItems.length === 1 ? "" : "s"}${
+                    origin ? " · nearest first" : ""
+                  }`}
             </span>
             {sheetOpen ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
           </button>
           {sheetOpen && (
             <div className="min-h-0 flex-1 overflow-y-auto">
-              <MeetupList
-                items={listItems}
-                selectedId={selectedId}
-                bookmarkedIds={bookmarkIds}
-                onSelect={selectMeetup}
-                onHover={() => {}}
-                onToggleBookmark={toggleBookmark}
-              />
+              {selectedMeetup ? (
+                <MeetupDetail
+                  meetup={selectedMeetup}
+                  bookmarked={bookmarkIds.has(selectedMeetup.id)}
+                  onToggleBookmark={toggleBookmark}
+                  onBack={backToList}
+                />
+              ) : (
+                <MeetupList
+                  items={listItems}
+                  selectedId={selectedId}
+                  bookmarkedIds={bookmarkIds}
+                  onSelect={selectMeetup}
+                  onHover={() => {}}
+                  onToggleBookmark={toggleBookmark}
+                />
+              )}
             </div>
           )}
         </div>
@@ -211,4 +257,31 @@ export default function MeetupExplorer({
 
 function Dot({ className }: { className: string }) {
   return <span className={`inline-block h-2.5 w-2.5 rounded-full ${className}`} />;
+}
+
+/** The searched address shown as the list's title, with an × to clear it. */
+function AddressTitle({
+  label,
+  onClear,
+}: {
+  label: string;
+  onClear: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-full border border-black/10 bg-white px-4 py-2 text-sm shadow-sm">
+      <span className="flex min-w-0 items-center gap-2">
+        <MapPin size={16} className="shrink-0 text-accent" />
+        <span className="truncate font-medium" title={label}>
+          {label}
+        </span>
+      </span>
+      <button
+        onClick={onClear}
+        aria-label="Clear location"
+        className="shrink-0 rounded-full p-0.5 text-gray-400 hover:bg-black/5"
+      >
+        <X size={15} />
+      </button>
+    </div>
+  );
 }

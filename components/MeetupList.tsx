@@ -1,6 +1,5 @@
 "use client";
 
-import { MapPin, Clock, User, Users, ExternalLink } from "lucide-react";
 import type { Meetup } from "@/lib/types";
 import BookmarkButton from "./BookmarkButton";
 import { cn } from "@/lib/utils";
@@ -18,50 +17,6 @@ type Props = {
 
 function placeLine(m: Meetup): string {
   return [m.state, m.country].filter(Boolean).join(", ");
-}
-
-function Detail({ m }: { m: Meetup }) {
-  return (
-    <div className="mt-2 space-y-1.5 border-t border-black/5 pt-2 text-sm text-gray-700">
-      {m.time && (
-        <p className="flex items-start gap-2">
-          <Clock size={14} className="mt-0.5 shrink-0 text-gray-400" />
-          <span>{m.time}</span>
-        </p>
-      )}
-      {m.location && (
-        <p className="flex items-start gap-2">
-          <MapPin size={14} className="mt-0.5 shrink-0 text-gray-400" />
-          <span>{m.location}</span>
-        </p>
-      )}
-      {m.contact && (
-        <p className="flex items-start gap-2">
-          <User size={14} className="mt-0.5 shrink-0 text-gray-400" />
-          <span>
-            {m.contact}
-            {m.contactInfo ? ` · ${m.contactInfo}` : ""}
-          </span>
-        </p>
-      )}
-      {m.groupLink && (
-        <p className="flex items-start gap-2">
-          <Users size={14} className="mt-0.5 shrink-0 text-gray-400" />
-          <span className="break-all">{m.groupLink}</span>
-        </p>
-      )}
-      {m.notes && <p className="text-xs italic text-gray-500">{m.notes}</p>}
-      <a
-        href={`https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lng}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={(e) => e.stopPropagation()}
-        className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
-      >
-        Open in Maps <ExternalLink size={12} />
-      </a>
-    </div>
-  );
 }
 
 export default function MeetupList({
@@ -116,10 +71,9 @@ export default function MeetupList({
                 />
               </div>
             </div>
-            {!selected && m.time && (
+            {m.time && (
               <p className="mt-0.5 truncate text-xs text-gray-500">{m.time}</p>
             )}
-            {selected && <Detail m={m} />}
           </li>
         );
       })}
