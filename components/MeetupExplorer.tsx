@@ -13,6 +13,7 @@ import LocationSearch from "./LocationSearch";
 import MeetupList, { type ListItem } from "./MeetupList";
 import MeetupDetail from "./MeetupDetail";
 import InterestDialog from "./InterestDialog";
+import AuthMenu from "./AuthMenu";
 import { useBookmarks } from "@/hooks/useBookmarks";
 
 const MeetupMap = dynamic(() => import("./MeetupMap"), {
@@ -107,28 +108,46 @@ export default function MeetupExplorer({
     ? { lat: origin.lat, lng: origin.lng, label: origin.label }
     : mapRef.current?.getCenter() ?? { lat: 20, lng: 0 };
 
+  // The context to return to from a meetup detail: the active address, the
+  // active geographical filter, or all meetups.
+  const backLabel = origin
+    ? origin.label
+    : filter.state || filter.country || filter.region || "All meetups";
+
   return (
     <div className="flex h-full flex-col">
-      {/* Control bar */}
-      <div className="z-20 flex flex-col gap-2 border-b border-black/10 bg-paper/80 p-3 backdrop-blur md:flex-row md:items-center">
-        <div className="flex-1">
+      {/* Top bar: brand · search · actions */}
+      <header className="z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-black/10 bg-white px-4 py-2.5">
+        <div className="shrink-0">
+          <h1 className="font-serif text-lg font-bold tracking-tight text-ink">
+            ACX Meetups
+          </h1>
+          <p className="hidden text-xs text-gray-500 sm:block">
+            Meetups Everywhere · Spring 2026
+          </p>
+        </div>
+
+        {/* Full width on its own line on mobile; inline and roomy on desktop. */}
+        <div className="order-last w-full md:order-none md:w-auto md:flex-1 md:max-w-xl">
           <LocationSearch origin={origin} onResult={setOrigin} />
         </div>
-        <div className="flex items-center gap-2">
-          {/* On mobile the filter lives here; on desktop it sits atop the list. */}
-          <div className="flex-1 md:hidden">
+
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {/* Region filter lives here on mobile; on desktop it sits atop the list. */}
+          <div className="w-40 md:hidden">
             <RegionFilter regionTree={regionTree} value={filter} onChange={setFilter} />
           </div>
           {dbEnabled && (
             <button
               onClick={openInterest}
-              className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#3b6fb8] px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-[#345f9e]"
+              className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#3b6fb8] px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-[#345f9e] sm:px-4"
             >
               <Heart size={15} /> <span className="hidden sm:inline">I&apos;m interested</span>
             </button>
           )}
+          {dbEnabled && <AuthMenu />}
         </div>
-      </div>
+      </header>
 
       {/* Body */}
       <div className="relative min-h-0 flex-1 md:grid md:grid-cols-[380px_1fr]">
@@ -138,6 +157,7 @@ export default function MeetupExplorer({
             <MeetupDetail
               meetup={selectedMeetup}
               bookmarked={bookmarkIds.has(selectedMeetup.id)}
+              backLabel={backLabel}
               onToggleBookmark={toggleBookmark}
               onBack={backToList}
             />
@@ -211,6 +231,7 @@ export default function MeetupExplorer({
                 <MeetupDetail
                   meetup={selectedMeetup}
                   bookmarked={bookmarkIds.has(selectedMeetup.id)}
+                  backLabel={backLabel}
                   onToggleBookmark={toggleBookmark}
                   onBack={backToList}
                 />

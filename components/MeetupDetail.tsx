@@ -14,6 +14,7 @@ import BookmarkButton from "./BookmarkButton";
 type Props = {
   meetup: ListItem;
   bookmarked: boolean;
+  backLabel: string;
   onToggleBookmark: (id: string) => void;
   onBack: () => void;
 };
@@ -40,6 +41,7 @@ function Field({
 export default function MeetupDetail({
   meetup: m,
   bookmarked,
+  backLabel,
   onToggleBookmark,
   onBack,
 }: Props) {
@@ -47,9 +49,10 @@ export default function MeetupDetail({
     <div className="flex h-full flex-col">
       <button
         onClick={onBack}
-        className="flex items-center gap-1.5 border-b border-black/5 px-4 py-2.5 text-left text-sm font-medium text-gray-500 transition-colors hover:text-ink"
+        className="flex w-full items-center gap-1.5 border-b border-black/5 px-4 py-2.5 text-left text-sm font-medium text-gray-500 transition-colors hover:text-ink"
       >
-        <ArrowLeft size={16} /> All meetups
+        <ArrowLeft size={16} className="shrink-0" />
+        <span className="truncate">{backLabel}</span>
       </button>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
