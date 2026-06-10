@@ -31,7 +31,6 @@ npm-debug.log*
 # typescript
 *.tsbuildinfo
 
-# drizzle
-/drizzle
+# drizzle (migrations are committed; local db files are not)
 local.db
 local.db-*
